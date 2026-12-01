@@ -21,7 +21,7 @@
   :in-order-to ((test-op (test-op "bobbin/test"))))
 
 (defsystem "bobbin/test"
-  :description "bobbin's suite: sbcl --script test/run.lisp (modus --script too)."
+  :description "bobbin's suite: bin/test (LISP=modus bin/test too)."
   :depends-on ("bobbin")
   :serial t
   :components ((:module "test" :serial t
@@ -29,4 +29,9 @@
                              (:file "channel-test")
                              (:file "actor-test")
                              (:file "owner-test"))))
-  :perform (test-op (o c) (uiop:symbol-call '#:bobbin.test '#:run)))
+  ;; RUN returns NIL on a failure, and test-op ignores what PERFORM returns: signal.
+  ;; STOP ends modus's actor runtime, if the suite started it, so the image can exit.
+  :perform (test-op (o c)
+             (unwind-protect
+                  (unless (uiop:symbol-call '#:bobbin.test '#:run) (error "bobbin: test failures"))
+               (uiop:symbol-call '#:bobbin '#:stop))))

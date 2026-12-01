@@ -146,10 +146,13 @@ actor can read but not store into them) -- pass what an actor needs as arguments
 ## Tests
 
 ```sh
-sbcl --script test/run.lisp                                   # :threads on SBCL
-modus --script test/run.lisp                                  # :modus-actors on x86-64 modus
-BOBBIN_BACKEND=threads modus --script test/run.lisp           # :threads on modus
+bin/test                                    # :threads on SBCL; about 15 seconds
+LISP=modus bin/test                         # :modus-actors on x86-64 modus
+BOBBIN_BACKEND=threads LISP=modus bin/test  # :threads on modus
 ```
+
+`bin/test` is a Lisp file that runs on `$LISP` (default `sbcl`); it runs
+`(asdf:test-system "bobbin")`, which a running image can call too.
 
 88 checks: channels (round trip, copies, timeouts, full, refusals, a bounded channel carrying more
 than its capacity), and actors (ordering, copies under mutation, timeouts, selective receive,
@@ -159,3 +162,7 @@ ping-pong throughput main<->actor and actor<->actor), and the owner loop (pump, 
 / OWNER-POST from other threads, lanes, timers, owner locks against lanes and calls, RUN-WORK,
 a source drained by the same pump and woken by its producer, a source the owner waits in).  `BOBBIN_TEST_MANY` / `BOBBIN_TEST_PINGS`
 change the counts.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

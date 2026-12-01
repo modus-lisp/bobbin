@@ -1,0 +1,27 @@
+":" ; exec "${LISP:-sbcl}" --script "$0" "$@"
+;;;; bin/test — bobbin's tests: channels, actors and the owner loop, on whichever backend
+;;;; this Lisp gets (BOBBIN_BACKEND=threads forces the threads one).
+;;;; Exits 0 only if every check passed.  `bin/test --help'.
+
+(require :asdf)
+(when (intersection (uiop:command-line-arguments) '("-h" "--help") :test #'string=)
+  (format t "usage: bin/test~%~%Run bobbin's test suite: channels, actors, the owner loop.  ~
+             About 15 seconds.~%~%~
+             environment:~%  ~
+             LISP                 the Lisp to run on (default: sbcl)~%  ~
+             BOBBIN_BACKEND       threads: the threads backend on a modus with the actor runtime~%  ~
+             BOBBIN_TEST_MANY     how many actors to start at once~%  ~
+             BOBBIN_TEST_PINGS    how many ping-pong round trips~%")
+  (uiop:quit 0))
+
+(let* ((repo (uiop:pathname-parent-directory-pathname (uiop:pathname-directory-pathname *load-truename*)))
+       (ql (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname))))
+  (unless (or (find-package "QL") (not (probe-file ql))) (load ql))
+  (asdf:initialize-source-registry
+   `(:source-registry (:tree ,(uiop:pathname-parent-directory-pathname repo))
+                      (:exclude "vendor" "deps" ".claude" ".git") :inherit-configuration)))
+
+(uiop:quit (handler-case (progn (handler-bind ((warning #'muffle-warning))
+                                  (asdf:test-system "bobbin"))
+                                (format t "~&bobbin: every test passed~%") 0)
+             (error (e) (format t "~&bobbin: FAILED: ~a~%" e) 1)))
