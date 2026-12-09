@@ -88,9 +88,12 @@
         (multiple-value-bind (r ok) (receive :timeout 10)
           (check "a message goes there and back" (and ok (equalp r (list :echo v))) r)
           (check "...as a copy" (and ok (not (eq (second r) v))))))
+      ;; Monitor BEFORE the stop: monitored after, an actor that had already
+      ;; ended answered :NOPROC, as it should, and the check failed (1 run in 5).
+      (monitor e)
       (send e :stop)
       (check "an actor that returns ends (:exit ... :normal reaches a monitor)"
-             (progn (monitor e) (equal (exit-of e) (list :exit e :normal)))))
+             (equal (exit-of e) (list :exit e :normal))))
 
     (let ((c (spawn 'a-collect 200 me)))
       (dotimes (i 200) (send c i))
