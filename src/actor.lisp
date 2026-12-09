@@ -129,6 +129,16 @@
 (defvar *self* nil "This actor's handle; bound in each actor, NIL (main or nobody) globally.")
 (defvar *deferred* nil "Messages RECEIVE-IF set aside, oldest first; bound in each actor.")
 
+;; Both are each actor's own.  Where modus binds specials SHALLOWLY -- a LET writes the global
+;; cell, as on the PowerPC Mac -- that holds only for a special the runtime saves and restores at
+;; each switch, and MODUS:REGISTER-PER-COMPUTATION-SPECIAL is how a library says which.  Where
+;; bindings are per-thread already it changes nothing: every computation starts with its own NIL,
+;; which is what these are outside an actor.
+(let ((f (%modus-fn "REGISTER-PER-COMPUTATION-SPECIAL")))
+  (when f
+    (funcall f '*self*)
+    (funcall f '*deferred*)))
+
 (declaim (inline %slot %gen %handle))
 (defun %slot (h) (logand h (1- (ash 1 +slot-bits+))))
 (defun %gen (h) (ash h (- +slot-bits+)))
