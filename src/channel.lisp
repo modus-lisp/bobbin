@@ -41,6 +41,7 @@
 (defvar *modus-make-channel* (%modus-fn "MAKE-CHANNEL"))
 (defvar *modus-channel-send* (%modus-fn "CHANNEL-SEND"))
 (defvar *modus-channel-receive* (%modus-fn "CHANNEL-RECEIVE"))
+(defvar *modus-channel-try-receive* (%modus-fn "CHANNEL-TRY-RECEIVE"))
 (defvar *modus-channel-p* (%modus-fn "CHANNEL-P"))
 
 (defun %modus-channels-p () (and *modus-make-channel* t))
@@ -137,7 +138,10 @@
 
 (defun channel-try-receive (ch)
   "CHANNEL-RECEIVE without waiting: the next value and T, or NIL NIL."
-  (channel-receive ch :timeout 0))
+  ;; modus's own: owners poll their channels every frame, and a keyword call conses there
+  (cond (*modus-channel-try-receive* (funcall *modus-channel-try-receive* ch))
+        ((%modus-channels-p) (funcall *modus-channel-receive* ch :timeout 0))
+        (t (%queue-receive ch 0))))
 
 (defun channel-drain (ch)
   "Throw away everything queued on CH; the number of values dropped."
